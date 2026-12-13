@@ -8,7 +8,9 @@ instead of waiting for a cold resolve on every track change.
 
 Track titles are injected into the stream as ICY (SHOUTcast-style) metadata
 when the player asks for it, so Winamp shows "Artist - Title" instead of the
-bare video id once a stream connects.
+bare video id once a stream connects. If the title cannot fit in the Latin-1
+icy-name header, only that header falls back to the video id. The in-stream
+metadata carries the full UTF-8 title.
 
 Fully cached tracks answer HTTP Range requests (206/416) so Winamp's position
 slider can seek; ranges are never combined with ICY metadata, and tracks that
@@ -417,7 +419,12 @@ class BridgeHandler(BaseHTTPRequestHandler):
         if icy:
             self.send_header("icy-metaint", str(ICY_METAINT))
             self.send_header("icy-br", "192")
-            self.send_header("icy-name", title)
+            try:
+                title.encode("latin-1")
+            except UnicodeEncodeError:
+                self.send_header("icy-name", vid)
+            else:
+                self.send_header("icy-name", title)
             # no Content-Length: interleaved metadata blocks shift the total
         elif ready:  # complete file: Winamp gets a real length
             self.send_header("Content-Length", str(mp3.stat().st_size))

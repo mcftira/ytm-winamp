@@ -111,6 +111,19 @@ def test_ready_200_with_icy_also_advertises_accept_ranges(tmp_path):
     assert "content-length" not in hdrs  # metadata blocks shift the total
 
 
+def test_unicode_title_reaches_icy_metadata(tmp_path):
+    cache = TrackCache(tmp_path, start_worker=False)
+    _make_ready(cache)
+    audio = b"x" * server.ICY_METAINT
+    cache.mp3_path(VID).write_bytes(audio)
+    title = "فيروز - نسم علينا الهوى"
+    cache.set_titles({VID: title})
+    status, hdrs, body = _request(cache, {"Icy-MetaData": "1"})
+    assert status == 200
+    assert hdrs["icy-name"] == VID
+    assert body == audio + server.icy_block(title)
+
+
 # --- handler: 206 partial content -----------------------------------------
 
 def test_range_206_serves_requested_slice(tmp_path):
